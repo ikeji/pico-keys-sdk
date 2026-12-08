@@ -29,10 +29,14 @@
 
 led_driver_t *led_driver = NULL;
 
-static uint32_t led_mode = MODE_NOT_MOUNTED;
+static volatile uint32_t led_mode = MODE_NOT_MOUNTED;
+static volatile bool led_mode_changed = true;
 
 void led_set_mode(uint32_t mode) {
-    led_mode = mode;
+    if (led_mode != mode) {
+        led_mode = mode;
+        led_mode_changed = true;
+    }
 }
 
 uint32_t led_get_mode() {
@@ -45,30 +49,45 @@ void led_blinking_task() {
     static uint32_t stop_ms = 0;
     static uint32_t last_led_update_ms = 0;
     static uint8_t led_state = false;
+    uint32_t mode = led_mode;
+    uint32_t led_brightness = (mode & LED_BTNESS_MASK) >> LED_BTNESS_SHIFT;
+    uint32_t led_color = (mode & LED_COLOR_MASK) >> LED_COLOR_SHIFT;
+    uint32_t led_off = (mode & LED_OFF_MASK) >> LED_OFF_SHIFT;
+    uint32_t led_on = (mode & LED_ON_MASK) >> LED_ON_SHIFT;
+
+    bool force_update = false;
+    if (led_mode_changed) {
+        led_mode_changed = false;
+        led_state = true;
+        start_ms = board_millis();
+        stop_ms = start_ms + led_on;
+        force_update = true;
+    }
+
     uint8_t state = led_state;
 #ifdef PICO_DEFAULT_LED_PIN_INVERTED
     state = !state;
 #endif
-    uint32_t led_brightness = (led_mode & LED_BTNESS_MASK) >> LED_BTNESS_SHIFT;
-    uint32_t led_color = (led_mode & LED_COLOR_MASK) >> LED_COLOR_SHIFT;
-    uint32_t led_off = (led_mode & LED_OFF_MASK) >> LED_OFF_SHIFT;
-    uint32_t led_on = (led_mode & LED_ON_MASK) >> LED_ON_SHIFT;
 
     float progress = 0;
 
-    if (stop_ms > start_ms) {
-        progress = (float)(board_millis() - start_ms) / (stop_ms - start_ms);
+    if (!(phy_data.opts & PHY_OPT_DIMM)) {
+        progress = state ? 1.0f : 0.0f;
     }
-
-    if (!state) {
-        progress = 1. - progress;
+    else {
+        if (stop_ms > start_ms) {
+            progress = (float)(board_millis() - start_ms) / (stop_ms - start_ms);
+        }
+        if (!state) {
+            progress = 1. - progress;
+        }
     }
     if (phy_data.opts & PHY_OPT_LED_STEADY) {
         progress = 1;
     }
 
     // limit the frequency of LED status updates
-    if (board_millis() - last_led_update_ms > 2) {
+    if (force_update || board_millis() - last_led_update_ms > 2) {
         led_driver->set_color(led_color, led_brightness, progress);
         last_led_update_ms = board_millis();
     }

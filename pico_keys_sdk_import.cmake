@@ -119,27 +119,22 @@ if(NOT ESP_PLATFORM)
     endif(ENABLE_EDDSA)
 
     set(MBEDTLS_PATH "${CMAKE_SOURCE_DIR}/pico-keys-sdk/mbedtls")
-    execute_process(
-        COMMAND git config --global --add safe.directory ${MBEDTLS_PATH}
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_QUIET ERROR_QUIET
-    )
 
     if(ENABLE_EDDSA)
         set(MBEDTLS_ORIGIN "https://github.com/librekeys/mbedtls.git")
-        set(MBEDTLS_REF "mbedtls-3.6-eddsa")
+        set(MBEDTLS_REF "32604790a0433470ac1836be4faa1e0793035673")
 
         execute_process(
-            COMMAND git -C ${MBEDTLS_PATH} symbolic-ref --quiet --short HEAD
-            OUTPUT_VARIABLE CURRENT_BRANCH
+            COMMAND git -C ${MBEDTLS_PATH} rev-parse HEAD
+            OUTPUT_VARIABLE CURRENT_COMMIT
             OUTPUT_STRIP_TRAILING_WHITESPACE
-            RESULT_VARIABLE BRANCH_ERR
+            RESULT_VARIABLE COMMIT_ERR
         )
 
-        message(STATUS "Current branch for mbedTLS: ${CURRENT_BRANCH}")
-        message(STATUS "Target branch for mbedTLS:  ${MBEDTLS_REF}")
+        message(STATUS "Current commit for mbedTLS: ${CURRENT_COMMIT}")
+        message(STATUS "Target commit for mbedTLS:  ${MBEDTLS_REF}")
 
-        if(NOT BRANCH_ERR EQUAL 0 OR NOT "${CURRENT_BRANCH}" STREQUAL "${MBEDTLS_REF}")
+        if(NOT COMMIT_ERR EQUAL 0 OR NOT "${CURRENT_COMMIT}" STREQUAL "${MBEDTLS_REF}")
             set(NEED_UPDATE ON)
         else()
             set(NEED_UPDATE OFF)
@@ -195,19 +190,11 @@ if(NOT ESP_PLATFORM)
             OUTPUT_QUIET ERROR_QUIET
         )
 
-        if(ENABLE_EDDSA)
-            execute_process(
-                COMMAND git -C ${MBEDTLS_PATH} checkout -B ${MBEDTLS_REF} --track origin/${MBEDTLS_REF}
-                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_QUIET ERROR_QUIET
-            )
-        else()
-            execute_process(
-                COMMAND git -C ${MBEDTLS_PATH} checkout ${MBEDTLS_REF}
-                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_QUIET ERROR_QUIET
-            )
-        endif()
+        execute_process(
+            COMMAND git -C ${MBEDTLS_PATH} checkout ${MBEDTLS_REF}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            OUTPUT_QUIET ERROR_QUIET
+        )
     else()
         message(STATUS "mbedTLS source code is up to date.")
     endif()

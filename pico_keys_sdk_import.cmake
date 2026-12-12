@@ -320,9 +320,16 @@ set(PICO_KEYS_SOURCES ${PICO_KEYS_SOURCES}
     ${CMAKE_CURRENT_LIST_DIR}/src/crypto_utils.c
     ${CMAKE_CURRENT_LIST_DIR}/src/asn1.c
     ${CMAKE_CURRENT_LIST_DIR}/src/apdu.c
-    ${CMAKE_CURRENT_LIST_DIR}/src/rescue.c
     ${CMAKE_CURRENT_LIST_DIR}/src/led/led.c
 )
+
+option(ENABLE_RESCUE_APP "Enable/disable Rescue application" ON)
+if(ENABLE_RESCUE_APP)
+    list(APPEND PICO_KEYS_SOURCES ${CMAKE_CURRENT_LIST_DIR}/src/rescue.c)
+    message(STATUS "Rescue Application:\t\t enabled")
+else()
+    message(STATUS "Rescue Application:\t\t disabled")
+endif()
 
 if(ESP_PLATFORM)
     set(PICO_KEYS_SOURCES ${PICO_KEYS_SOURCES} ${CMAKE_CURRENT_LIST_DIR}/src/led/led_neopixel.c)

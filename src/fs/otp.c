@@ -125,13 +125,23 @@ typedef esp_err_t otp_ret_t;
 #define SECURE_BOOT_BOOTKEY_INDEX 0
 #endif
 
+#ifdef PICO_RP2350
+#ifndef SECURE_BOOT_BOOTKEY_INIT
+#define SECURE_BOOT_BOOTKEY_INIT \
+    { 0xe1, 0xd1, 0x6b, 0xa7, 0x64, 0xab, 0xd7, 0x12, \
+      0xd4, 0xef, 0x6e, 0x3e, 0xdd, 0x74, 0x4e, 0xd5, \
+      0x63, 0x8c, 0x26, 0x0b, 0x77, 0x1c, 0xf9, 0x81, \
+      0x51, 0x11, 0x0b, 0xaf, 0xac, 0x9b, 0xc8, 0x71 }
+#endif
+static const alignas(2) uint8_t BOOTKEY[32] = SECURE_BOOT_BOOTKEY_INIT;
+#endif
+
 bool otp_is_secure_boot_enabled(uint8_t *bootkey) {
 #ifdef PICO_RP2350
     const uint8_t *crit1 = otp_buffer(OTP_DATA_CRIT1_ROW);
     if ((crit1[0] & (1 << OTP_DATA_CRIT1_SECURE_BOOT_ENABLE_LSB)) == 0) {
         return false;
     }
-    alignas(2) uint8_t BOOTKEY[] = "\xe1\xd1\x6b\xa7\x64\xab\xd7\x12\xd4\xef\x6e\x3e\xdd\x74\x4e\xd5\x63\x8c\x26\xb\x77\x1c\xf9\x81\x51\x11\xb\xaf\xac\x9b\xc8\x71";
     uint8_t bootkey_idx = 0;
     for (; bootkey_idx < 6; bootkey_idx++) {
         const uint8_t *bootkey_row = otp_buffer(OTP_DATA_BOOTKEY0_0_ROW + 0x10 * bootkey_idx);
@@ -182,7 +192,6 @@ bool otp_is_secure_boot_locked() {
 int otp_enable_secure_boot(uint8_t bootkey, bool secure_lock) {
     int ret = 0;
 #ifdef PICO_RP2350
-    alignas(2) uint8_t BOOTKEY[] = "\xe1\xd1\x6b\xa7\x64\xab\xd7\x12\xd4\xef\x6e\x3e\xdd\x74\x4e\xd5\x63\x8c\x26\xb\x77\x1c\xf9\x81\x51\x11\xb\xaf\xac\x9b\xc8\x71";
     if (is_empty_otp_buffer(OTP_DATA_BOOTKEY0_0_ROW + 0x10*bootkey, 32)) {
         PICOKEY_CHECK(otp_write_data(OTP_DATA_BOOTKEY0_0_ROW + 0x10*bootkey, BOOTKEY, sizeof(BOOTKEY)));
     }
